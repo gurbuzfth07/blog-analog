@@ -1,0 +1,264 @@
+<!-- src/app/pages/admin/admin.html -->
+<p>{{isLoading?"loading":"loaded"}}</p>
+<div class="admin-container">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <div class="header-title">
+        <h1>Content Admin Panel</h1>
+        <p>Manage your blog posts and content</p>
+      </div>
+      <div class="header-actions">
+        <button
+          (click)="toggleCreateForm()"
+          class="btn btn-primary"
+          [disabled]="isLoading"
+        >
+          {{ showCreateForm ? 'Cancel' : 'New Post' }}
+        </button>
+        <button
+          (click)="loadPosts()"
+          class="btn btn-secondary"
+          [disabled]="isLoading"
+        >
+          @if (isLoading) {
+          <span class="spinner"></span>
+          } Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Message Alert -->
+  @if (message) {
+  <div class="alert" [ngClass]="'alert-' + messageType">{{ message }}</div>
+  }
+
+  <div class="main-content">
+    <!-- Create/Edit Form -->
+    @if (showCreateForm) {
+    <div class="form-container">
+      <div class="form-header">
+        <h2>{{ editingPost ? 'Edit Post' : 'Create New Post' }}</h2>
+      </div>
+
+      <form [formGroup]="postForm" (ngSubmit)="savePost()" class="post-form">
+        <!-- Title & Slug Row -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="title" class="form-label">Title *</label>
+            <input
+              id="title"
+              type="text"
+              formControlName="title"
+              class="form-control"
+              [class.error]="getFieldError('title')"
+              placeholder="Enter post title"
+            />
+            @if (getFieldError('title')) {
+            <div class="error-message">{{ getFieldError('title') }}</div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="slug" class="form-label">Slug *</label>
+            <input
+              id="slug"
+              type="text"
+              formControlName="slug"
+              class="form-control"
+              [class.error]="getFieldError('slug')"
+              placeholder="url-friendly-slug"
+            />
+            @if (getFieldError('slug')) {
+            <div class="error-message">{{ getFieldError('slug') }}</div>
+            }
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="description" class="form-label">Description *</label>
+          <textarea
+            id="description"
+            formControlName="description"
+            rows="3"
+            class="form-control"
+            [class.error]="getFieldError('description')"
+            placeholder="Brief description of the post"
+          ></textarea>
+          @if (getFieldError('description')) {
+          <div class="error-message">{{ getFieldError('description') }}</div>
+          }
+        </div>
+
+        <!-- Cover Image -->
+        <div class="form-group">
+          <label for="coverImage" class="form-label">Cover Image URL</label>
+          <input
+            id="coverImage"
+            type="url"
+            formControlName="coverImage"
+            class="form-control"
+            [class.error]="getFieldError('coverImage')"
+            placeholder="https://example.com/image.jpg"
+          />
+          @if (getFieldError('coverImage')) {
+          <div class="error-message">{{ getFieldError('coverImage') }}</div>
+          }
+        </div>
+
+        <!-- Date & Author Row -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="publishDate" class="form-label">Publish Date *</label>
+            <input
+              id="publishDate"
+              type="date"
+              formControlName="publishDate"
+              class="form-control"
+              [class.error]="getFieldError('publishDate')"
+            />
+            @if (getFieldError('publishDate')) {
+            <div class="error-message">{{ getFieldError('publishDate') }}</div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="author" class="form-label">Author</label>
+            <input
+              id="author"
+              type="text"
+              formControlName="author"
+              class="form-control"
+              placeholder="Author name"
+            />
+          </div>
+        </div>
+
+        <!-- Tags -->
+        <div class="form-group">
+          <label for="tags" class="form-label">Tags</label>
+          <input
+            id="tags"
+            type="text"
+            formControlName="tags"
+            class="form-control"
+            placeholder="angular, typescript, tutorial (comma separated)"
+          />
+          <small class="form-hint">Separate multiple tags with commas</small>
+        </div>
+
+        <!-- Content -->
+        <div class="form-group">
+          <label for="content" class="form-label">Content (Markdown) *</label>
+          <textarea
+            id="content"
+            formControlName="content"
+            rows="20"
+            class="form-control content-textarea"
+            [class.error]="getFieldError('content')"
+            placeholder="Write your markdown content here..."
+          ></textarea>
+          @if (getFieldError('content')) {
+          <div class="error-message">{{ getFieldError('content') }}</div>
+          }
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <button
+            type="button"
+            (click)="resetForm()"
+            class="btn btn-outline"
+            [disabled]="isLoading"
+          >
+            Reset
+          </button>
+          <button
+            type="submit"
+            [disabled]="postForm.invalid || isLoading"
+            class="btn btn-primary"
+          >
+            @if (isLoading) {
+            <span class="spinner"></span>
+            } {{ editingPost ? 'Update Post' : 'Create Post' }}
+          </button>
+        </div>
+      </form>
+    </div>
+    }
+
+    <!-- Posts List -->
+    <div class="posts-container">
+      <div class="posts-header">
+        <h3>Existing Posts ({{ savedPosts.length }})</h3>
+      </div>
+
+      @if (isLoading && savedPosts.length === 0) {
+      <div class="loading-state">
+        <div class="spinner-large"></div>
+        <p>Loading posts...</p>
+      </div>
+      } @if (!isLoading && savedPosts.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">📝</div>
+        <h4>No posts created yet</h4>
+        <p>Start by creating your first blog post!</p>
+      </div>
+      } @if (savedPosts.length > 0) {
+      <div class="posts-table-container">
+        <table class="posts-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Slug</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (post of savedPosts; track trackBySlug($index, post)) {
+            <tr class="post-row">
+              <td class="post-title-cell">
+                <div class="post-title">{{ post.title }}</div>
+                <div class="post-description">
+                  {{ post.description | slice:0:80 }}...
+                </div>
+              </td>
+              <td class="post-slug">
+                <code>{{ post.slug }}</code>
+              </td>
+              <td class="post-date">{{ formatDate(post.publishDate) }}</td>
+              <td class="post-actions">
+                <button
+                  (click)="editPost(post)"
+                  class="action-btn edit-btn"
+                  title="Edit post"
+                >
+                  ✏️
+                </button>
+                <button
+                  (click)="downloadMarkdown(post)"
+                  class="action-btn download-btn"
+                  title="Download markdown"
+                >
+                  📥
+                </button>
+                <button
+                  (click)="deletePost(post.slug!)"
+                  class="action-btn delete-btn"
+                  title="Delete post"
+                >
+                  🗑️
+                </button>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      }
+    </div>
+  </div>
+</div>
